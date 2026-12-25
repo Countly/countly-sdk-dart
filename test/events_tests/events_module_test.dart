@@ -213,6 +213,24 @@ void main() {
     });
   });
 
+  group('Events Module - Times of Events', () {
+    test('events and views recorded at the same moment get times of their own, in their order', () async {
+      final sdk = await _createInstance();
+
+      await Future.wait([
+        for (int i = 0; i < 20; i++) ...[
+          sdk.events.record(key: 'event_$i'),
+          sdk.views.startAutoStoppedView('View $i'),
+        ]
+      ]);
+
+      final times = sdk.debugEventQueueSnapshot.map((e) => e['timestamp'] as int).toList();
+      expect(times, hasLength(59)); // 20 events, 20 starts and 19 ends of views
+      expect(times.toSet(), hasLength(59));
+      expect(times, [...times]..sort());
+    });
+  });
+
   group('Events Module - IDs of Events', () {
     test('an event has an ID, the ID of the custom event before it and the ID of the current view', () async {
       final sdk = await _createInstance();

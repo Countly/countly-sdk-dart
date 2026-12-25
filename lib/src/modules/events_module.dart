@@ -36,7 +36,7 @@ class EventsModule {
 
     segmentation = _i.removeGraylistedSegmentation(segmentation, key); // both whitelist and blacklist
     key = _i._truncateKeyIfNeeded(key);
-    final ts = DateTime.now();
+    final ts = _i._nextEventTime();
     Map<String, dynamic> segOut = {};
     if (segmentation != null && segmentation.isNotEmpty) {
       segOut.addAll(_i._sanitizeSegmentation(segmentation));

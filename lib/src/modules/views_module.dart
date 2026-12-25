@@ -33,7 +33,7 @@ class ViewsModule {
     }
 
     final endOfPreviousView = _closeActiveView();
-    final now = DateTime.now();
+    final now = _inst._nextEventTime();
     final name = _inst._truncateKeyIfNeeded(viewName);
     final viewSegmentation = _prepareViewSegmentation(segmentation);
     _inst._activeViewName = name;
@@ -77,7 +77,7 @@ class ViewsModule {
     final start = _inst._activeViewStart;
     if (name == null || start == null || !_inst.hasConsentInternal()) return null;
 
-    final now = DateTime.now();
+    final now = _inst._nextEventTime();
     int durMs = now.difference(start).inMilliseconds;
     if (durMs < 0) durMs = 0;
     final segmentation = {...?_activeViewSegmentation, ..._prepareViewSegmentation(endSegmentation), 'name': name};

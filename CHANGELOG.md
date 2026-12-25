@@ -10,6 +10,7 @@
 * Events and views now carry IDs that link them to the view and the custom event before them
 * Mitigated an issue where a queued request could be lost if the request queue overflowed during a send
 * Mitigated an issue where a view that was open when consent was revoked was later reported with the time after it
+* Mitigated an issue where events recorded in the same millisecond could be counted as one event by the server
 
 ## 26.1.0
 

@@ -77,6 +77,7 @@ class CountlyInstance {
   String _previousEventId = '';
   String _currentViewId = '';
   String _previousViewId = '';
+  int _lastEventTimeMs = 0;
   late final DateTime _sdkStartTime;
   bool _isInBackground = false;
   void Function()? _disposeLifecycleListener;
@@ -783,6 +784,14 @@ class CountlyInstance {
       await _persistEventQueue();
       await _persistRequestQueue();
     });
+  }
+
+  /// The time for a new event or view. It is always later than the one before, because the server can take two events
+  /// with the same time for one.
+  DateTime _nextEventTime() {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _lastEventTimeMs = nowMs > _lastEventTimeMs ? nowMs : _lastEventTimeMs + 1;
+    return DateTime.fromMillisecondsSinceEpoch(_lastEventTimeMs);
   }
 
   /// Forgets the last event and views, so that what is recorded next is not linked to them.
