@@ -128,9 +128,12 @@
       "events": [
         {
           "count": 1,
+          "cvid": "<masked>",
           "dow": "<masked>",
           "hour": "<masked>",
+          "id": "<masked>",
           "key": "consented",
+          "peid": "<masked>",
           "timestamp": "<masked>"
         }
       ],

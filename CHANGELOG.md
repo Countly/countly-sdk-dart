@@ -6,7 +6,10 @@
 * Added `changeAppKey(appKey)` to the SDK instance to change the app key after init
 * Added `flushQueues()`, `replaceAllAppKeysInQueueWithCurrentAppKey()` and `removeDifferentAppKeysFromQueue()` to the SDK instance to manage the request queue
 * Added `enableRequestCompression` to `CountlyConfig`. Request bodies between 1 KB and 1 MB are then sent gzip-compressed, once the server's SDK Behavior Settings answer says it reads them. Browsers without `CompressionStream` keep sending plain bodies.
+* Views are now recorded as soon as they start, and their duration follows when they end. Each view sends two events instead of one.
+* Events and views now carry IDs that link them to the view and the custom event before them
 * Mitigated an issue where a queued request could be lost if the request queue overflowed during a send
+* Mitigated an issue where a view that was open when consent was revoked was later reported with the time after it
 
 ## 26.1.0
 

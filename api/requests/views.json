@@ -107,9 +107,10 @@
         {
           "count": 1,
           "dow": "<masked>",
-          "dur": "<masked>",
           "hour": "<masked>",
+          "id": "<masked>",
           "key": "[CLY]_view",
+          "pvid": "<masked>",
           "segmentation": {
             "name": "Home",
             "source": "scenario",
@@ -122,10 +123,38 @@
           "dow": "<masked>",
           "dur": "<masked>",
           "hour": "<masked>",
+          "id": "<masked>",
           "key": "[CLY]_view",
+          "pvid": "<masked>",
+          "segmentation": {
+            "name": "Home",
+            "source": "scenario"
+          },
+          "timestamp": "<masked>"
+        },
+        {
+          "count": 1,
+          "dow": "<masked>",
+          "hour": "<masked>",
+          "id": "<masked>",
+          "key": "[CLY]_view",
+          "pvid": "<masked>",
           "segmentation": {
             "name": "Settings",
             "visit": 1
+          },
+          "timestamp": "<masked>"
+        },
+        {
+          "count": 1,
+          "dow": "<masked>",
+          "dur": "<masked>",
+          "hour": "<masked>",
+          "id": "<masked>",
+          "key": "[CLY]_view",
+          "pvid": "<masked>",
+          "segmentation": {
+            "name": "Settings"
           },
           "timestamp": "<masked>"
         }

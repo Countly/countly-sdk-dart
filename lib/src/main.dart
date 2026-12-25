@@ -74,6 +74,9 @@ class CountlyInstance {
   String? _activeViewName;
   DateTime? _activeViewStart;
   String? _previousEventKey;
+  String _previousEventId = '';
+  String _currentViewId = '';
+  String _previousViewId = '';
   late final DateTime _sdkStartTime;
   bool _isInBackground = false;
   void Function()? _disposeLifecycleListener;
@@ -776,9 +779,17 @@ class CountlyInstance {
       _requestQueue.clear();
       _userPropertiesNamedCache.clear();
       _customUserPropertiesCache.clear();
+      _forgetEventLinks();
       await _persistEventQueue();
       await _persistRequestQueue();
     });
+  }
+
+  /// Forgets the last event and views, so that what is recorded next is not linked to them.
+  void _forgetEventLinks() {
+    _previousEventId = '';
+    _currentViewId = '';
+    _previousViewId = '';
   }
 
   Future<void> _getOutOfUnknownConsentState(bool granted) async {
@@ -855,6 +866,7 @@ class CountlyInstance {
     await _viewsModule?._endIfActive();
     await _bundleEventQueue();
     await _enqueueUserPropertiesCache();
+    _forgetEventLinks();
     _config = config.copyWith(appKey: newAppKey);
     await _catchUpAfterTargetChange();
   }

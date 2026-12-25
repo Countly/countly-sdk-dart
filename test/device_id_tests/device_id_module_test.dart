@@ -243,7 +243,7 @@ void main() {
       for (final req in preChangeRequests) {
         expect(req['device_id'], 'initial-device', reason: 'Pre-change requests should use old device ID');
       }
-      expect(preEventKeys.length, 3, reason: 'There should be three pre-change events sent');
+      expect(preEventKeys.length, 5, reason: 'The event and the start and end of both views should be sent');
       expect(preEventKeys, contains('pre_event'), reason: 'Pre-change should include pre_event');
       expect(preEventKeys, contains('[CLY]_view'), reason: 'Pre-change should include view events');
       final viewNames = viewEvents.map((e) => e['segmentation']?['name'] as String?).toList();

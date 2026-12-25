@@ -89,6 +89,10 @@ Future<CountlyInstance> _createInstance({
   return inst;
 }
 
+/// The queued events that report the end of a view.
+List<Map<String, dynamic>> _viewEnds(CountlyInstance sdk) =>
+    sdk.debugEventQueueSnapshot.where((e) => e['key'] == '[CLY]_view' && e.containsKey('dur')).toList();
+
 void main() {
   // For lifecycle observer registration.
   WidgetsFlutterBinding.ensureInitialized();
@@ -99,9 +103,8 @@ void main() {
 
       await sdk.views.startAutoStoppedView('HomePage');
 
-      // The view is active, so no view event is recorded yet
-      // View event is recorded when view ends
-      expect(sdk.debugEventQueueLength, 0, reason: 'Active view should not create event until ended');
+      // The start of the view is recorded at once, its end when the view ends
+      expect(sdk.debugEventQueueLength, 1, reason: 'Active view should only have its start event until ended');
       expect(sdk.debugActiveViewName, 'HomePage');
       expect(sdk.debugIsInBackground, false);
       simulateBackground();
@@ -109,7 +112,7 @@ void main() {
       simulateForeground();
       expect(sdk.debugIsInBackground, false);
       expect(sdk.debugActiveViewName, 'HomePage');
-      expect(sdk.debugEventQueueLength, 0, reason: 'Active view should not create event until ended');
+      expect(sdk.debugEventQueueLength, 1, reason: 'Active view should only have its start event until ended');
     });
 
     test('empty view name is rejected', () async {
@@ -130,11 +133,11 @@ void main() {
       await sdk.views.startAutoStoppedView('SecondView');
 
       // FirstView should now be ended and in the event queue
-      expect(sdk.debugEventQueueLength, 1);
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      expect(sdk.debugEventQueueLength, 3);
+      final viewEvent = _viewEnds(sdk).single;
       expect(viewEvent['key'], '[CLY]_view');
       expect(viewEvent['segmentation']['name'], 'FirstView');
-      expect(viewEvent['segmentation']['visit'], 1);
+      expect(viewEvent['segmentation']['visit'], isNull);
       expect(viewEvent['dur'], inInclusiveRange(0.05, 0.1));
     });
 
@@ -145,13 +148,13 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 100));
       await sdk.views.startAutoStoppedView('NextView'); // This ends TestView
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      final viewEvent = _viewEnds(sdk).single;
       expect(viewEvent['key'], '[CLY]_view');
       expect(viewEvent['count'], 1);
       expect(viewEvent['dur'], isA<double>());
       expect(viewEvent['dur'], greaterThan(0));
       expect(viewEvent['segmentation']['name'], 'TestView');
-      expect(viewEvent['segmentation']['visit'], 1);
+      expect(viewEvent['segmentation']['visit'], isNull);
       expect(viewEvent['timestamp'], isA<int>());
       expect(viewEvent['hour'], isA<int>());
       expect(viewEvent['dow'], isA<int>());
@@ -176,9 +179,9 @@ void main() {
       await sdk.views.startAutoStoppedView('MergedView', segmentation: {'from_start': 'yes', 'shared': 'start'});
       await sdk.views.endActiveView(segmentation: {'from_end': 'yes', 'shared': 'end'});
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      final viewEvent = _viewEnds(sdk).single;
       expect(viewEvent['segmentation']['name'], 'MergedView');
-      expect(viewEvent['segmentation']['visit'], 1);
+      expect(viewEvent['segmentation']['visit'], isNull);
       expect(viewEvent['segmentation']['from_start'], 'yes');
       expect(viewEvent['segmentation']['from_end'], 'yes');
       expect(viewEvent['segmentation']['shared'], 'end');
@@ -191,11 +194,10 @@ void main() {
           segmentation: {'name': 'fake', 'visit': 999, 'recovered': 123, 'ok': true});
       await sdk.views.endActiveView(segmentation: {'name': 'fake2', 'visit': 111, 'recovered': 222});
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
-      expect(viewEvent['segmentation']['name'], 'InternalKeysView');
-      expect(viewEvent['segmentation']['visit'], 1);
-      expect(viewEvent['segmentation']['recovered'], isNull);
-      expect(viewEvent['segmentation']['ok'], true);
+      expect(sdk.debugEventQueueSnapshot.map((e) => e['segmentation']), [
+        {'ok': true, 'name': 'InternalKeysView', 'visit': 1},
+        {'ok': true, 'name': 'InternalKeysView'},
+      ]);
     });
 
     test('view segmentation respects SBS sw filtering', () async {
@@ -210,13 +212,76 @@ void main() {
       await sdk.views.startAutoStoppedView('FilteredView', segmentation: {'allowed': 'yes', 'blocked': 'no'});
       await sdk.views.endActiveView(segmentation: {'allowed': 'still', 'blocked2': 'no'});
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
-      final seg = Map<String, dynamic>.from(viewEvent['segmentation'] as Map);
-      expect(seg['name'], 'FilteredView');
-      expect(seg['visit'], 1);
-      expect(seg['allowed'], 'still');
-      expect(seg.containsKey('blocked'), false);
-      expect(seg.containsKey('blocked2'), false);
+      expect(sdk.debugEventQueueSnapshot.map((e) => e['segmentation']), [
+        {'allowed': 'yes', 'name': 'FilteredView', 'visit': 1},
+        {'allowed': 'still', 'name': 'FilteredView'},
+      ]);
+    });
+  });
+
+  group('Views Module - Start and End Events', () {
+    test('a view is recorded when it starts and again with its duration when it ends', () async {
+      final sdk = await _createInstance();
+
+      await sdk.views.startAutoStoppedView('Home', segmentation: {'source': 'menu'});
+      final start = sdk.debugEventQueueSnapshot.single;
+      expect(start['segmentation'], {'source': 'menu', 'name': 'Home', 'visit': 1});
+      expect(start.containsKey('dur'), false);
+      expect(start['id'], isNotEmpty);
+      expect(start['pvid'], '');
+
+      await sdk.views.endActiveView();
+      final end = sdk.debugEventQueueSnapshot.last;
+      expect(end['segmentation'], {'source': 'menu', 'name': 'Home'});
+      expect(end['dur'], isA<double>());
+      expect(end['timestamp'], greaterThanOrEqualTo(start['timestamp'] as int));
+      expect([end['id'], end['pvid']], [start['id'], '']);
+      expect(sdk.debugEventQueueLength, 2);
+    });
+
+    test('views started without await keep their order and name the view before them', () async {
+      final sdk = await _createInstance();
+
+      final calls = [sdk.views.startAutoStoppedView('A'), sdk.views.startAutoStoppedView('B')];
+      await Future.wait([...calls, sdk.views.endActiveView()]);
+
+      final events = sdk.debugEventQueueSnapshot;
+      final names = events.map((e) => '${e['segmentation']['name']} ${e.containsKey('dur') ? 'end' : 'start'}');
+      expect(names, ['A start', 'A end', 'B start', 'B end']);
+      expect(events.map((e) => e['id']), [events[0]['id'], events[0]['id'], events[2]['id'], events[2]['id']]);
+      expect(events.map((e) => e['pvid']), ['', '', events[0]['id'], events[0]['id']]);
+      expect(events[0]['id'], isNot(events[2]['id']));
+    });
+
+    test('revoking consent ends the active view, a later consent does not report it again', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(networkClient: network);
+
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.consents.revokeConsent();
+      expect(sdk.debugActiveViewName, isNull);
+      final sent = helper.deconstructEventsRequest(network.sent.firstWhere((r) => r.containsKey('events')));
+      expect(sent.map((e) => e.containsKey('dur')), [false, true]);
+
+      await sdk.consents.giveConsent();
+      await sdk.views.startAutoStoppedView('Settings');
+      expect(sdk.debugEventQueueSnapshot.map((e) => e['segmentation']['name']), ['Settings']);
+    });
+
+    test('denying an undecided consent forgets the active view together with its start', () async {
+      final sdk = await _createInstance(giveConsent: false, startWithUnknownConsent: true);
+
+      await sdk.events.record(key: 'undecided');
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.consents.revokeConsent();
+      await sdk.consents.giveConsent();
+      await sdk.views.startAutoStoppedView('Settings');
+      await sdk.events.record(key: 'decided');
+
+      final events = sdk.debugEventQueueSnapshot;
+      expect(events.map((e) => e['segmentation']?['name'] ?? e['key']), ['Settings', 'decided']);
+      expect(events[0]['pvid'], '');
+      expect([events[1]['peid'], events[1]['cvid']], ['', events[0]['id']]);
     });
   });
 
@@ -230,7 +295,7 @@ void main() {
       await sdk.views.startAutoStoppedView('NextView');
       final afterEnd = DateTime.now();
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      final viewEvent = _viewEnds(sdk).single;
       final durSeconds = viewEvent['dur'] as double;
 
       // Duration should be positive and less than total elapsed time
@@ -246,7 +311,7 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 150));
       await sdk.views.startAutoStoppedView('EndView');
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      final viewEvent = _viewEnds(sdk).single;
       expect(viewEvent['dur'], isA<double>());
     });
 
@@ -257,7 +322,7 @@ void main() {
       await sdk.views.startAutoStoppedView('QuickView');
       await sdk.views.startAutoStoppedView('NextView');
 
-      final viewEvent = sdk.debugEventQueueSnapshot.first;
+      final viewEvent = _viewEnds(sdk).single;
       final dur = viewEvent['dur'] as double;
       expect(dur, greaterThanOrEqualTo(0), reason: 'Duration should never be negative');
     });
@@ -272,9 +337,9 @@ void main() {
       await sdk.views.startAutoStoppedView('View3');
       await sdk.views.startAutoStoppedView('View4');
 
-      expect(sdk.debugEventQueueLength, 3, reason: 'Three views should be ended');
+      expect(sdk.debugEventQueueLength, 7, reason: 'Four views should be started and three ended');
 
-      final viewNames = sdk.debugEventQueueSnapshot.map((e) => e['segmentation']['name']).toList();
+      final viewNames = _viewEnds(sdk).map((e) => e['segmentation']['name']).toList();
       expect(viewNames, ['View1', 'View2', 'View3'], reason: 'Views should be in transition order');
     });
 
@@ -287,7 +352,7 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 500));
       await sdk.views.startAutoStoppedView('FinalView');
 
-      final events = sdk.debugEventQueueSnapshot;
+      final events = _viewEnds(sdk);
       final shortViewDur = events[0]['dur'] as double;
       final longerViewDur = events[1]['dur'] as double;
 
@@ -317,8 +382,8 @@ void main() {
       await sdk.views.startAutoStoppedView('ConsentedView');
       await sdk.views.startAutoStoppedView('NextView');
 
-      expect(sdk.debugEventQueueLength, 1);
-      expect(sdk.debugEventQueueSnapshot.first['segmentation']['name'], 'ConsentedView');
+      expect(sdk.debugEventQueueLength, 3);
+      expect(_viewEnds(sdk).single['segmentation']['name'], 'ConsentedView');
     });
 
     test('views are tracked in unknown consent mode', () async {
@@ -327,8 +392,8 @@ void main() {
       await sdk.views.startAutoStoppedView('UnknownConsentView');
       await sdk.views.startAutoStoppedView('NextView');
 
-      expect(sdk.debugEventQueueLength, 1);
-      expect(sdk.debugEventQueueSnapshot.first['segmentation']['name'], 'UnknownConsentView');
+      expect(sdk.debugEventQueueLength, 3);
+      expect(_viewEnds(sdk).single['segmentation']['name'], 'UnknownConsentView');
     });
   });
 
@@ -433,11 +498,11 @@ void main() {
 
       expect(backing.containsKey('v1_COUNTLY_DART_EQ'), true);
       final eqList = jsonDecode(backing['v1_COUNTLY_DART_EQ']!) as List<dynamic>;
-      expect(eqList.length, 1);
-      final firstEq = eqList.first as Map<String, dynamic>;
-      expect(firstEq['key'], '[CLY]_view');
-      expect(firstEq['segmentation']['name'], 'RecoverableView');
-      expect((firstEq['dur'] as num).toDouble(), closeTo(15.0, 1.0));
+      expect(eqList.length, 2); // start and end of the view
+      final endEq = eqList.last as Map<String, dynamic>;
+      expect(endEq['key'], '[CLY]_view');
+      expect(endEq['segmentation']['name'], 'RecoverableView');
+      expect((endEq['dur'] as num).toDouble(), closeTo(15.0, 1.0));
 
       // Active view
       expect(backing.containsKey('v1_COUNTLY_ACTIVE_VIEW'), true);
@@ -490,13 +555,15 @@ void main() {
 
       final events = helper.deconstructEventsRequest(network2.sent.firstWhere((r) => r.containsKey('events')));
       expect(network2.sent[3], contains("events"));
-      expect(events.length, equals(2)); // ended view from dispose and recovered view we manually added
-      expect(events[0]['segmentation']['name'], equals('RecoverableView'));
-      expect(events[0]['segmentation']['recovered'], isNull);
-      expect(events[0]['dur'], closeTo(15.0, 1.0));
+      // start of the view, its end from dispose, and the recovered view we manually added as an older version stored it
+      expect(events.length, equals(3));
       expect(events[1]['segmentation']['name'], equals('RecoverableView'));
-      expect(events[1]['segmentation']['recovered'], equals(1));
-      expect(events[1]['dur'], closeTo(55.0, 1.0));
+      expect(events[1]['segmentation']['recovered'], isNull);
+      expect(events[1]['dur'], closeTo(15.0, 1.0));
+      expect(events[2]['segmentation'], equals({'name': 'RecoverableView', 'visit': 1, 'recovered': 1}));
+      expect(events[2]['dur'], closeTo(55.0, 1.0));
+      expect(events[2]['id'], isNotEmpty);
+      expect(events[2]['pvid'], '');
 
       expect(network2.sent[4], equals(helper.sdkBehaviorRequest));
       expect(network2.sent[5], equals(helper.healthCheckRequest));
@@ -511,6 +578,29 @@ void main() {
       expect(sdk2.debugRequestQueueSnapshot[0], equals(helper.trueConsentRequest));
       expect(sdk2.debugRequestQueueSnapshot[1], equals(helper.locationRequest));
       expect(sdk2.debugRequestQueueSnapshot[2], equals(helper.metricsRequest));
+    });
+
+    test('a view that was open when the app stopped gets its end on the next init', () async {
+      final backing = <String, String>{};
+      final sdk = await _createInstance(storageBacking: backing, storageMode: StorageMode.persistent);
+      await sdk.views.startAutoStoppedView('First');
+      await sdk.views.startAutoStoppedView('Home', segmentation: {'source': 'menu'});
+      final recorded = sdk.debugEventQueueSnapshot;
+      final stored = Map<String, String>.of(backing);
+      await Countly.disposeAll();
+
+      final active = jsonDecode(stored['views_COUNTLY_ACTIVE_VIEW']!) as Map<String, dynamic>;
+      stored['views_COUNTLY_ACTIVE_VIEW'] = jsonEncode({...active, 'd': 7000});
+      final network = FakeNetworkClient('https://example.com');
+      await _createInstance(storageBacking: stored, storageMode: StorageMode.persistent, networkClient: network);
+
+      final events = helper.deconstructEventsRequest(network.sent.firstWhere((r) => r.containsKey('events')));
+      expect(events.take(3).map((e) => e['id']), recorded.map((e) => e['id']));
+      expect(events, hasLength(4));
+      expect(events[3]['segmentation'], {'source': 'menu', 'name': 'Home', 'recovered': 1});
+      expect(events[3]['dur'], 7.0);
+      expect(events[3]['timestamp'], (events[2]['timestamp'] as int) + 7000);
+      expect([events[3]['id'], events[3]['pvid']], [events[2]['id'], events[0]['id']]);
     });
 
     test('recovered view preserves user segmentation and protects internal keys', () async {
@@ -579,7 +669,7 @@ void main() {
         final eventsJson = req['events'] as String;
         final events = jsonDecode(eventsJson) as List<dynamic>;
         for (final e in events) {
-          if (e['key'] == '[CLY]_view' && e['segmentation']['name'] == 'DisposeTestView') {
+          if (e['key'] == '[CLY]_view' && e['segmentation']['name'] == 'DisposeTestView' && e['dur'] != null) {
             foundView = true;
           }
         }
@@ -619,13 +709,9 @@ void main() {
       await sdk.events.record(key: 'after_view');
 
       final events = sdk.debugEventQueueSnapshot;
-      expect(events.length, 4);
-
       final keys = events.map((e) => e['key']).toList();
-      expect(keys[0], 'before_view');
-      expect(keys[1], 'during_view');
-      expect(keys[2], '[CLY]_view');
-      expect(keys[3], 'after_view');
+      expect(keys, ['before_view', '[CLY]_view', 'during_view', '[CLY]_view', '[CLY]_view', 'after_view']);
+      expect(events[3], _viewEnds(sdk).single);
     });
 
     test('view events are bundled with other events in request', () async {
@@ -643,7 +729,7 @@ void main() {
       final eventsJson = eventsReq['events'] as String;
       final events = jsonDecode(eventsJson) as List<dynamic>;
 
-      expect(events.length, 3);
+      expect(events.length, 5);
       expect(events.any((e) => e['key'] == 'event1'), true);
       expect(events.any((e) => e['key'] == 'event2'), true);
       expect(events.any((e) => e['key'] == '[CLY]_view'), true);
@@ -651,7 +737,7 @@ void main() {
   });
 
   group('Views Module - Timestamp Tracking', () {
-    test('view event uses start timestamp, not end timestamp', () async {
+    test('the start event has the time of the start, the end event the time of the end', () async {
       final sdk = await _createInstance();
 
       final beforeStart = DateTime.now();
@@ -667,6 +753,7 @@ void main() {
 
       expect(eventTs, greaterThanOrEqualTo(beforeStart.millisecondsSinceEpoch));
       expect(eventTs, lessThanOrEqualTo(afterStart.millisecondsSinceEpoch));
+      expect(_viewEnds(sdk).single['timestamp'], greaterThanOrEqualTo(eventTs + 100));
     });
   });
 

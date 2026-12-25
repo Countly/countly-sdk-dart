@@ -48,7 +48,9 @@ class ServerRequest {
         parts.add('method=${params[key]}');
       } else if (key == 'events') {
         final events = jsonDecode(params[key] as String) as List<dynamic>;
-        final names = events.map((e) => e['key'] == '[CLY]_view' ? 'view:${e['segmentation']['name']}' : e['key']);
+        final names = events.map((e) => e['key'] == '[CLY]_view'
+            ? '${e['dur'] == null ? 'view' : 'view-end'}:${e['segmentation']['name']}'
+            : e['key']);
         parts.add('events[${names.join(',')}]');
       } else {
         parts.add(key);
@@ -135,7 +137,7 @@ void main() {
       await sdk.views.startAutoStoppedView('Kept view');
       await sdk.events.record(key: 'flushed_event');
       expect(sdk.debugRequestQueueLength, 3);
-      expect(sdk.debugEventQueueLength, 1);
+      expect(sdk.debugEventQueueLength, 2);
 
       await sdk.flushQueues();
 
@@ -154,7 +156,7 @@ void main() {
 
       expect(server.describe(), [
         '/i app-key-a user_details',
-        '/i app-key-a events[view:Kept view,new_event]',
+        '/i app-key-a events[view-end:Kept view,new_event]',
       ]);
       expect(server.requests.first.params['user_details'], {'name': 'Kept user'});
     });

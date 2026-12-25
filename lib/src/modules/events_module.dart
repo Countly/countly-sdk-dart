@@ -50,13 +50,26 @@ class EventsModule {
       if (segOut.isNotEmpty) 'segmentation': segOut,
       'timestamp': ts.millisecondsSinceEpoch,
       'hour': ts.hour,
-      'dow': ts.weekday % 7
+      'dow': ts.weekday % 7,
+      ..._linksOf(key),
     };
     _i.L.d(
         'Recording event key=[$key] count=[${count ?? 1}] sum=[${sum ?? 'n/a'}] dur=[${dur ?? 'n/a'}] segmentation=[${segmentation != null ? segmentation.toString() : 'n/a'}]');
     await _i._enqueueUserPropertiesCache();
     await _i._addToEventQueue(evt);
     _i._previousEventKey = key;
+  }
+
+  /// Gives an event its ID and links it to the current view. A custom event is also linked to the custom event
+  /// recorded before it.
+  Map<String, dynamic> _linksOf(String key) {
+    final id = const Uuid().v4();
+    final links = <String, dynamic>{'id': id, 'cvid': _i._currentViewId};
+    if (!key.startsWith('[CLY]_')) {
+      links['peid'] = _i._previousEventId;
+      _i._previousEventId = id;
+    }
+    return links;
   }
 
   /// Collects device metrics and adds a request to request queue.

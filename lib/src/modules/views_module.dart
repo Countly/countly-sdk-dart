@@ -13,6 +13,7 @@ class ViewsModule {
   Map<String, dynamic>? _activeViewSegmentation;
 
   /// Starts a view that ends automatically when another view is started or on dispose.
+  /// The view is recorded now, and again with its duration when it ends.
   /// [viewName] must be non-empty.
   Future<void> startAutoStoppedView(String viewName, {Map<String, dynamic>? segmentation}) async {
     if (_inst._guardDisposed('views.startAutoStoppedView')) return;
@@ -31,17 +32,24 @@ class ViewsModule {
       return;
     }
 
-    await _endIfActive();
-
-    _inst._activeViewName = _inst._truncateKeyIfNeeded(viewName);
-    _activeViewSegmentation = _prepareViewSegmentation(segmentation);
+    final endOfPreviousView = _closeActiveView();
     final now = DateTime.now();
+    final name = _inst._truncateKeyIfNeeded(viewName);
+    final viewSegmentation = _prepareViewSegmentation(segmentation);
+    _inst._activeViewName = name;
     _inst._activeViewStart = now;
+    _inst._previousViewId = _inst._currentViewId;
+    _inst._currentViewId = const Uuid().v4();
+    _activeViewSegmentation = viewSegmentation;
     _lastBeatTime = now;
     _viewTime = 0;
-    await _persistActiveViewState();
     _startHeartbeat();
+    final startOfView = _viewEvent(now, {...viewSegmentation, 'name': name, 'visit': 1});
     _inst.L.d('Started view name=[$viewName] at [$now]');
+
+    await _recordViewEvents([if (endOfPreviousView != null) endOfPreviousView, startOfView]);
+    if (endOfPreviousView != null) await _clearPersistedActiveViewState();
+    await _persistActiveViewState();
   }
 
   /// Ends currently active view if any.
@@ -52,53 +60,59 @@ class ViewsModule {
 
   /// Ends currently active view if any. Used on dispose.
   Future<void> _endIfActive({Map<String, dynamic>? endSegmentation}) async {
+    final endOfView = _closeActiveView(endSegmentation: endSegmentation);
+    if (endOfView == null) return;
+    await _recordViewEvents([endOfView]);
+    await _clearPersistedActiveViewState();
+  }
+
+  /// Closes the active view at once and returns its end event, or null if there is no view to end.
+  Map<String, dynamic>? _closeActiveView({Map<String, dynamic>? endSegmentation}) {
     if (!(_inst._sbs?.isViewTrackingAllowed == true)) {
       _inst.L.v('View tracking disabled (SBS), skipping view end');
-      return;
+      return null;
     }
 
-    if (_inst._activeViewName == null || _inst._activeViewStart == null) return;
-    if (!_inst.hasConsentInternal()) return;
+    final name = _inst._activeViewName;
+    final start = _inst._activeViewStart;
+    if (name == null || start == null || !_inst.hasConsentInternal()) return null;
+
     final now = DateTime.now();
-    final start = _inst._activeViewStart!;
-    int durMs;
-    final startSegmentation = _activeViewSegmentation ?? const <String, dynamic>{};
-    final endSegmentationPrepared = _prepareViewSegmentation(endSegmentation);
-    final mergedSegmentation = <String, dynamic>{};
-    if (startSegmentation.isNotEmpty) {
-      mergedSegmentation.addAll(startSegmentation);
-    }
-    if (endSegmentationPrepared.isNotEmpty) {
-      mergedSegmentation.addAll(endSegmentationPrepared);
-    }
-    final segmentation = <String, dynamic>{};
-    if (mergedSegmentation.isNotEmpty) {
-      segmentation.addAll(mergedSegmentation);
-    }
-    segmentation['name'] = _inst._activeViewName;
-    segmentation['visit'] = 1;
-    durMs = now.difference(start).inMilliseconds;
+    int durMs = now.difference(start).inMilliseconds;
     if (durMs < 0) durMs = 0;
-
-    final evt = <String, dynamic>{
-      'key': _viewEventKey,
-      'count': 1,
-      'dur': durMs / 1000.0,
-      'segmentation': segmentation,
-      'timestamp': start.millisecondsSinceEpoch,
-      'hour': start.hour,
-      'dow': start.weekday % 7
-    };
-    await _inst._enqueueUserPropertiesCache();
-    await _inst._addToEventQueue(evt);
-    _inst.L.d('Ended view name=[${_inst._activeViewName}] durMs=[$durMs] mode=direct-diff');
+    final segmentation = {...?_activeViewSegmentation, ..._prepareViewSegmentation(endSegmentation), 'name': name};
+    final endOfView = _viewEvent(now, segmentation, durMs: durMs);
+    _inst.L.d('Ended view name=[$name] durMs=[$durMs] mode=direct-diff');
     _inst._activeViewName = null;
     _inst._activeViewStart = null;
     _viewTime = 0;
     _lastBeatTime = null;
     _activeViewSegmentation = null;
-    await _clearPersistedActiveViewState();
     _cancelHeartbeat();
+    return endOfView;
+  }
+
+  /// Creates a view event, by default for the current view.
+  Map<String, dynamic> _viewEvent(DateTime time, Map<String, dynamic> segmentation,
+      {int? durMs, String? id, String? previousId}) {
+    return <String, dynamic>{
+      'key': _viewEventKey,
+      'count': 1,
+      if (durMs != null) 'dur': durMs / 1000.0,
+      'segmentation': segmentation,
+      'timestamp': time.millisecondsSinceEpoch,
+      'hour': time.hour,
+      'dow': time.weekday % 7,
+      'id': id ?? _inst._currentViewId,
+      'pvid': previousId ?? _inst._previousViewId,
+    };
+  }
+
+  /// Records view events after the pending user properties. All of them enter the queue at once, so the events of
+  /// calls that are not awaited keep their order.
+  Future<void> _recordViewEvents(List<Map<String, dynamic>> events) async {
+    await _inst._enqueueUserPropertiesCache();
+    await Future.wait(events.map(_inst._addToEventQueue));
   }
 
   // storage of active view state for crash recovery
@@ -115,6 +129,8 @@ class ViewsModule {
         'n': name,
         'ts': start.millisecondsSinceEpoch,
         'd': _viewTime,
+        'id': _inst._currentViewId,
+        'pvid': _inst._previousViewId,
         if ((_activeViewSegmentation?.isNotEmpty ?? false)) 's': _activeViewSegmentation,
       });
     } catch (_) {}
@@ -128,31 +144,22 @@ class ViewsModule {
       final name = data['n'] as String;
       final startMs = data['ts'] as int;
       final time = data['d'] as int;
+      final id = data['id'] as String?;
       final recoveredUserSegmentation =
           _prepareViewSegmentation(data['s'] is Map ? Map<String, dynamic>.from(data['s'] as Map) : null);
-      final start = DateTime.fromMillisecondsSinceEpoch(startMs);
       int durMs = time;
       if (durMs < 0) durMs = 0;
 
-      final segmentation = <String, dynamic>{};
-      if (recoveredUserSegmentation.isNotEmpty) {
-        segmentation.addAll(recoveredUserSegmentation);
-      }
-      segmentation['name'] = name;
-      segmentation['visit'] = 1;
-      segmentation['recovered'] = 1;
+      // A view that an older version stored has no ID. Its start was not recorded, so this event is its visit too.
+      final event = _viewEvent(
+        DateTime.fromMillisecondsSinceEpoch(id == null ? startMs : startMs + durMs),
+        {...recoveredUserSegmentation, 'name': name, if (id == null) 'visit': 1, 'recovered': 1},
+        durMs: durMs,
+        id: id ?? const Uuid().v4(),
+        previousId: data['pvid'] as String? ?? '',
+      );
 
-      final evt = <String, dynamic>{
-        'key': _viewEventKey,
-        'count': 1,
-        'dur': durMs / 1000.0,
-        'segmentation': segmentation,
-        'timestamp': start.millisecondsSinceEpoch,
-        'hour': start.hour,
-        'dow': start.weekday % 7,
-      };
-
-      await _inst._addToEventQueue(evt); // TODO: request queue?
+      await _inst._addToEventQueue(event); // TODO: request queue?
       _inst.L.i('Recovered unended view name=[$name] durMs=[$durMs]');
       await _clearPersistedActiveViewState();
     } catch (error) {
