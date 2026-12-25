@@ -171,6 +171,25 @@ void main() {
       expect(mergeReq['app_key'], 'app-key');
     });
 
+    test('every request has the type of the device ID, as the text the server compares', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(
+        storageMode: StorageMode.memory,
+        startWithUnknownConsent: false,
+        networkClient: network,
+      );
+      await sdk.processEventsAndRequests();
+      expect(network.sent, isNotEmpty);
+      expect(network.sent.map((request) => request['t']), everyElement('1'), reason: 'the SDK made the ID');
+
+      network.sent.clear();
+      await sdk.id.changeWithMerge('given-device');
+      await sdk.events.record(key: 'after_the_change');
+      await sdk.processEventsAndRequests();
+      expect(network.sent, isNotEmpty);
+      expect(network.sent.map((request) => request['t']), everyElement('0'), reason: 'the app gave the ID');
+    });
+
     test('changeWithoutMerge clears queues, resets consent, and switches ID', () async {
       final network = FakeNetworkClient('https://example.com');
       final sdk = await _createInstance(

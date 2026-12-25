@@ -457,6 +457,7 @@ class CountlyInstance {
     return {
       'app_key': config.appKey,
       'device_id': _deviceId,
+      't': _deviceIdType.toString(), // the server takes the number 0 for no value
       'sdk_version': _sdkVersion,
       'sdk_name': _sdkName,
       'av': SdkInternal.appVersion,

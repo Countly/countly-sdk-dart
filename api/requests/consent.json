@@ -7,7 +7,8 @@
       "device_id": "parity-device-001",
       "method": "sc",
       "sdk_name": "countly-sdk-dart-core",
-      "sdk_version": "<masked>"
+      "sdk_version": "<masked>",
+      "t": "0"
     }
   },
   {
@@ -29,6 +30,7 @@
       },
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -51,6 +53,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -67,6 +70,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -89,6 +93,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -114,6 +119,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -138,6 +144,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
@@ -160,6 +167,7 @@
       "rr": "<masked>",
       "sdk_name": "countly-sdk-dart-core",
       "sdk_version": "<masked>",
+      "t": "0",
       "timestamp": "<masked>",
       "tz": "<masked>"
     }
