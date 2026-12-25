@@ -213,6 +213,82 @@ void main() {
     });
   });
 
+  group('Events Module - Times of Events', () {
+    test('events and views recorded at the same moment get times of their own, in their order', () async {
+      final sdk = await _createInstance();
+
+      await Future.wait([
+        for (int i = 0; i < 20; i++) ...[
+          sdk.events.record(key: 'event_$i'),
+          sdk.views.startAutoStoppedView('View $i'),
+        ]
+      ]);
+
+      final times = sdk.debugEventQueueSnapshot.map((e) => e['timestamp'] as int).toList();
+      expect(times, hasLength(59)); // 20 events, 20 starts and 19 ends of views
+      expect(times.toSet(), hasLength(59));
+      expect(times, [...times]..sort());
+    });
+  });
+
+  group('Events Module - IDs of Events', () {
+    test('an event has an ID, the ID of the custom event before it and the ID of the current view', () async {
+      final sdk = await _createInstance();
+
+      await sdk.events.record(key: 'first');
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.events.record(key: '[CLY]_action');
+      await sdk.events.record(key: 'second');
+
+      final events = sdk.debugEventQueueSnapshot;
+      expect(events.map((e) => e['id']).toSet(), hasLength(4));
+      expect(events.map((e) => e['id']), everyElement(isNotEmpty));
+      final viewId = events[1]['id'];
+      expect([events[0]['peid'], events[0]['cvid']], ['', '']);
+      expect([events[2].containsKey('peid'), events[2]['cvid']], [false, viewId]);
+      expect([events[3]['peid'], events[3]['cvid']], [events[0]['id'], viewId]);
+      expect(events.where((e) => e.containsKey('pvid')).map((e) => e['key']), ['[CLY]_view']);
+    });
+
+    test('the events of a new user are not linked to those of the user before', () async {
+      final sdk = await _createInstance();
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.events.record(key: 'of_first_user');
+
+      await sdk.id.changeWithoutMerge('second-user');
+      await sdk.events.record(key: 'of_second_user');
+      await sdk.views.startAutoStoppedView('Home');
+
+      final events = sdk.debugEventQueueSnapshot;
+      expect([events[0]['peid'], events[0]['cvid'], events[1]['pvid']], ['', '', '']);
+    });
+
+    test('the events of a new app are not linked to those of the app before', () async {
+      final sdk = await _createInstance();
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.events.record(key: 'of_first_app');
+
+      await sdk.changeAppKey('second-app');
+      await sdk.events.record(key: 'of_second_app');
+      await sdk.views.startAutoStoppedView('Home');
+
+      final events = sdk.debugEventQueueSnapshot;
+      expect([events[0]['peid'], events[0]['cvid'], events[1]['pvid']], ['', '', '']);
+    });
+
+    test('changing the device ID with merge keeps the links', () async {
+      final sdk = await _createInstance();
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.events.record(key: 'before');
+
+      await sdk.id.changeWithMerge('merged-device');
+      await sdk.events.record(key: 'after');
+
+      final events = sdk.debugEventQueueSnapshot;
+      expect([events[2]['peid'], events[2]['cvid']], [events[1]['id'], events[0]['id']]);
+    });
+  });
+
   group('Events Module - Consent Handling', () {
     test('events are dropped without consent', () async {
       final logger = TestLogger();

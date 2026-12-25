@@ -1,12 +1,19 @@
 ## XX.XX.XX
 
+* ! Minor breaking change ! Objects in the segmentation of events and views are now removed with a warning, as the dashboard cannot show them. Use strings, numbers, booleans or lists of them.
+
 * Added `multiply(key, value)` to the Users Module (sdk.users) to multiply a numeric custom user property by the given value
 * Added `maxKeyLength` to `CountlyConfig` to limit the length of all string keys (default 128 chars). A key length limit from SDK Behavior Settings takes precedence over it.
 * Added `changeServerUrl(serverUrl)` to the SDK instance to change the server URL after init
 * Added `changeAppKey(appKey)` to the SDK instance to change the app key after init
 * Added `flushQueues()`, `replaceAllAppKeysInQueueWithCurrentAppKey()` and `removeDifferentAppKeysFromQueue()` to the SDK instance to manage the request queue
 * Added `enableRequestCompression` to `CountlyConfig`. Request bodies between 1 KB and 1 MB are then sent gzip-compressed, once the server's SDK Behavior Settings answer says it reads them. Browsers without `CompressionStream` keep sending plain bodies.
+* Views are now recorded as soon as they start, and their duration follows when they end. Each view sends two events instead of one.
+* Events and views now carry IDs that link them to the view and the custom event before them
 * Mitigated an issue where a queued request could be lost if the request queue overflowed during a send
+* Mitigated an issue where users whose device ID the app provides were not counted as identified on the dashboard
+* Mitigated an issue where a view that was open when consent was revoked was later reported with the time after it
+* Mitigated an issue where events recorded in the same millisecond could be counted as one event by the server
 
 ## 26.1.0
 

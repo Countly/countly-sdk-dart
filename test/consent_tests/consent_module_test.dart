@@ -98,7 +98,7 @@ void main() {
 
       await sdk.events.record(key: 'consent_event');
       await sdk.views.startAutoStoppedView('ConsentView');
-      await sdk.views.startAutoStoppedView('Next'); // wont be sent (single view requests)
+      await sdk.views.startAutoStoppedView('Next'); // only its start is sent
       await sdk.users.setProperties({'name': 'Consent'});
       await sdk.events.recordMetrics();
 
@@ -123,10 +123,10 @@ void main() {
       expect(sdk.debugRequestQueueSnapshot[2], equals(helper.metricsRequest));
       expect(sdk.debugRequestQueueSnapshot[3],
           equals(sdk.debugRequestQueueSnapshot.firstWhere((r) => r.containsKey('events'))));
-      expect(events.length, equals(2));
+      expect(events.length, equals(4));
       expect(events[0]['key'], equals('consent_event'));
-      expect(events[1]['key'], equals('[CLY]_view'));
-      expect(events[1]['segmentation']['name'], equals('ConsentView'));
+      expect(events.skip(1).map((e) => e['key']), everyElement('[CLY]_view'));
+      expect(events.skip(1).map((e) => e['segmentation']['name']), ['ConsentView', 'ConsentView', 'Next']);
 
       expect(sdk.debugRequestQueueSnapshot[4],
           equals(sdk.debugRequestQueueSnapshot.firstWhere((r) => r.containsKey('user_details'))));
@@ -146,7 +146,7 @@ void main() {
 
       await sdk.events.record(key: 'consent_event');
       await sdk.views.startAutoStoppedView('ConsentView');
-      await sdk.views.startAutoStoppedView('Next'); // wont be sent (single view requests)
+      await sdk.views.startAutoStoppedView('Next'); // only its start is sent
       await sdk.users.setProperties({'name': 'Consent'});
       await sdk.events.recordMetrics();
 
@@ -172,10 +172,10 @@ void main() {
       expect(sdk.debugRequestQueueSnapshot[3], equals(helper.metricsRequest));
       expect(sdk.debugRequestQueueSnapshot[4],
           equals(sdk.debugRequestQueueSnapshot.firstWhere((r) => r.containsKey('events'))));
-      expect(events.length, equals(2));
+      expect(events.length, equals(4));
       expect(events[0]['key'], equals('consent_event'));
-      expect(events[1]['key'], equals('[CLY]_view'));
-      expect(events[1]['segmentation']['name'], equals('ConsentView'));
+      expect(events.skip(1).map((e) => e['key']), everyElement('[CLY]_view'));
+      expect(events.skip(1).map((e) => e['segmentation']['name']), ['ConsentView', 'ConsentView', 'Next']);
 
       expect(sdk.debugRequestQueueSnapshot[5],
           equals(sdk.debugRequestQueueSnapshot.firstWhere((r) => r.containsKey('user_details'))));

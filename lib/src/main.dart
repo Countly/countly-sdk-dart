@@ -74,6 +74,10 @@ class CountlyInstance {
   String? _activeViewName;
   DateTime? _activeViewStart;
   String? _previousEventKey;
+  String _previousEventId = '';
+  String _currentViewId = '';
+  String _previousViewId = '';
+  int _lastEventTimeMs = 0;
   late final DateTime _sdkStartTime;
   bool _isInBackground = false;
   void Function()? _disposeLifecycleListener;
@@ -457,6 +461,7 @@ class CountlyInstance {
     return {
       'app_key': config.appKey,
       'device_id': _deviceId,
+      't': _deviceIdType.toString(), // the server takes the number 0 for no value
       'sdk_version': _sdkVersion,
       'sdk_name': _sdkName,
       'av': SdkInternal.appVersion,
@@ -776,9 +781,25 @@ class CountlyInstance {
       _requestQueue.clear();
       _userPropertiesNamedCache.clear();
       _customUserPropertiesCache.clear();
+      _forgetEventLinks();
       await _persistEventQueue();
       await _persistRequestQueue();
     });
+  }
+
+  /// The time for a new event or view. It is always later than the one before, because the server can take two events
+  /// with the same time for one.
+  DateTime _nextEventTime() {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _lastEventTimeMs = nowMs > _lastEventTimeMs ? nowMs : _lastEventTimeMs + 1;
+    return DateTime.fromMillisecondsSinceEpoch(_lastEventTimeMs);
+  }
+
+  /// Forgets the last event and views, so that what is recorded next is not linked to them.
+  void _forgetEventLinks() {
+    _previousEventId = '';
+    _currentViewId = '';
+    _previousViewId = '';
   }
 
   Future<void> _getOutOfUnknownConsentState(bool granted) async {
@@ -855,6 +876,7 @@ class CountlyInstance {
     await _viewsModule?._endIfActive();
     await _bundleEventQueue();
     await _enqueueUserPropertiesCache();
+    _forgetEventLinks();
     _config = config.copyWith(appKey: newAppKey);
     await _catchUpAfterTargetChange();
   }
@@ -947,6 +969,24 @@ class CountlyInstance {
   ConsentsModule get consents => _consentsModule ??= ConsentsModule(this);
   ViewsModule get views => _viewsModule ??= ViewsModule(this);
   DeviceIdModule get id => _deviceIdModule ??= DeviceIdModule(this);
+
+  /// Keeps the values a segmentation can have: strings, finite numbers, booleans and lists of them.
+  /// Everything else is removed with a warning, also from a list. A list that has nothing else is removed as a whole.
+  Map<String, dynamic> _supportedSegmentation(Map<String, dynamic> input) {
+    bool isSupported(Object? value) => value is String || value is bool || (value is num && value.isFinite);
+    final out = <String, dynamic>{};
+    input.forEach((key, value) {
+      final given = value is List ? value : [value];
+      final supported = given.where(isSupported).toList();
+      if (supported.length < given.length) {
+        L.w('Segmentation value for key [$key] has an unsupported type, it is removed');
+      }
+      if (supported.isNotEmpty || given.isEmpty) {
+        out[key] = value is List ? supported : value;
+      }
+    });
+    return out;
+  }
 
   Map<String, dynamic> _sanitizeSegmentation(Map<String, dynamic> input) {
     final out = <String, dynamic>{};

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 final sdkBehaviorRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -14,6 +15,7 @@ final sdkBehaviorRequest = {
 final healthCheckRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -28,6 +30,7 @@ final healthCheckRequest = {
 final falseConsentRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -42,6 +45,7 @@ final falseConsentRequest = {
 final trueConsentRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -56,6 +60,7 @@ final trueConsentRequest = {
 final locationRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -65,6 +70,7 @@ final locationRequest = {
 final metricsRequest = {
   'app_key': 'app-key',
   'device_id': 'test-device',
+  't': '0',
   'sdk_version': '26.1.0',
   'sdk_name': 'countly-sdk-dart-core',
   'av': '1.0.0',
@@ -99,7 +105,7 @@ List<Map<String, dynamic>> deconstructRequestByKey(Map<String, dynamic> request,
 
   if (!request.containsKey(key) || request[key] == null) return result;
 
-  final commonKeys = ['app_key', 'device_id', 'sdk_version', 'sdk_name', 'av'];
+  final commonKeys = ['app_key', 'device_id', 't', 'sdk_version', 'sdk_name', 'av'];
   final Map<String, dynamic> common = {};
   for (final k in commonKeys) {
     if (request.containsKey(k)) {

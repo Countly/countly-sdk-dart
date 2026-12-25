@@ -8,7 +8,8 @@ class EventsModule {
   /// The [key] must be non-empty and is the only required parameter.
   /// The [count] defaults to 1 if not provided.
   /// The [sum] and [dur] are optional double values.
-  /// The [segmentation] is an optional map of key-value pairs (String to primitive types).
+  /// The [segmentation] is an optional map of key-value pairs: strings, numbers, booleans or lists of them.
+  /// Other values are removed.
   Future<void> record(
       {required String key, int? count, double? sum, double? dur, Map<String, dynamic>? segmentation}) async {
     if (_i._guardDisposed('events.record')) return;
@@ -36,10 +37,10 @@ class EventsModule {
 
     segmentation = _i.removeGraylistedSegmentation(segmentation, key); // both whitelist and blacklist
     key = _i._truncateKeyIfNeeded(key);
-    final ts = DateTime.now();
+    final ts = _i._nextEventTime();
     Map<String, dynamic> segOut = {};
     if (segmentation != null && segmentation.isNotEmpty) {
-      segOut.addAll(_i._sanitizeSegmentation(segmentation));
+      segOut.addAll(_i._sanitizeSegmentation(_i._supportedSegmentation(segmentation)));
     }
 
     final evt = <String, dynamic>{
@@ -50,13 +51,26 @@ class EventsModule {
       if (segOut.isNotEmpty) 'segmentation': segOut,
       'timestamp': ts.millisecondsSinceEpoch,
       'hour': ts.hour,
-      'dow': ts.weekday % 7
+      'dow': ts.weekday % 7,
+      ..._linksOf(key),
     };
     _i.L.d(
         'Recording event key=[$key] count=[${count ?? 1}] sum=[${sum ?? 'n/a'}] dur=[${dur ?? 'n/a'}] segmentation=[${segmentation != null ? segmentation.toString() : 'n/a'}]');
     await _i._enqueueUserPropertiesCache();
     await _i._addToEventQueue(evt);
     _i._previousEventKey = key;
+  }
+
+  /// Gives an event its ID and links it to the current view. A custom event is also linked to the custom event
+  /// recorded before it.
+  Map<String, dynamic> _linksOf(String key) {
+    final id = const Uuid().v4();
+    final links = <String, dynamic>{'id': id, 'cvid': _i._currentViewId};
+    if (!key.startsWith('[CLY]_')) {
+      links['peid'] = _i._previousEventId;
+      _i._previousEventId = id;
+    }
+    return links;
   }
 
   /// Collects device metrics and adds a request to request queue.

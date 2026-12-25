@@ -39,7 +39,7 @@ class ServerRequest {
   int? status;
   ServerRequest(this.request, this.params);
 
-  static const _common = {'app_key', 'device_id', 'sdk_version', 'sdk_name', 'av',
+  static const _common = {'app_key', 'device_id', 't', 'sdk_version', 'sdk_name', 'av',
       'timestamp', 'hour', 'dow', 'tz', 'rr'};
 
   /// Host, path, app key and what the request carries, for example "server-a.com/i app-key-a events[e1]".
@@ -50,7 +50,9 @@ class ServerRequest {
         parts.add('method=${params[key]}');
       } else if (key == 'events') {
         final events = jsonDecode(params[key] as String) as List<dynamic>;
-        final names = events.map((e) => e['key'] == '[CLY]_view' ? 'view:${e['segmentation']['name']}' : e['key']);
+        final names = events.map((e) => e['key'] == '[CLY]_view'
+            ? '${e['dur'] == null ? 'view' : 'view-end'}:${e['segmentation']['name']}'
+            : e['key']);
         parts.add('events[${names.join(',')}]');
       } else {
         parts.add(key);
@@ -254,9 +256,9 @@ void main() {
 
       expect(servers.describe(), [
         'server-a.com/o/sdk app-key-b method=sc',
-        'server-a.com/i app-key-a events[old_app_event]',
+        'server-a.com/i app-key-a events[view:Home,old_app_event]',
         'server-a.com/i app-key-a user_details',
-        'server-a.com/i app-key-a events[view:Home]',
+        'server-a.com/i app-key-a events[view-end:Home]',
         'server-a.com/i app-key-b consent',
         'server-a.com/i app-key-b events[new_app_event]',
       ]);

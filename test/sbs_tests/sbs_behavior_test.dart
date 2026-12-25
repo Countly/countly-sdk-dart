@@ -486,7 +486,7 @@ void main() {
       await sdk.views.startAutoStoppedView('view');
       await sdk.views.endActiveView();
 
-      expect(sdk.debugEventQueueLength, 1);
+      expect(sdk.debugEventQueueLength, 2);
 
       final qLen = sdk.debugRequestQueueLength;
       await sdk.events.recordMetrics();
@@ -594,9 +594,10 @@ void main() {
       await sdk.processEventsAndRequests();
 
       final events = network.sent.expand(helper.deconstructEventsRequest).toList();
-      expect(events.map((e) => e['key']), ['abcde', '[CLY]_view']);
+      expect(events.map((e) => e['key']), ['abcde', '[CLY]_view', '[CLY]_view']);
       expect(events[0]['segmentation'], {'segme': 'v'});
       expect(events[1]['segmentation'], {'name': 'view_', 'visit': 1});
+      expect(events[2]['segmentation'], {'name': 'view_'});
       final userReq = network.sent.firstWhere((r) => r.containsKey('user_details'));
       expect(userReq['user_details']['custom'], {'custo': 'v'});
     });

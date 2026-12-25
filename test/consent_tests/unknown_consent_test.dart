@@ -166,7 +166,8 @@ void main() {
 
       // Check that view events are tracked
       final viewEvents = sdk.debugEventQueueSnapshot.where((e) => e['key'] == '[CLY]_view').toList();
-      expect(viewEvents.length, 1, reason: 'View events should be tracked in memory');
+      expect(viewEvents.map((e) => e['segmentation']['name']), ['HomePage', 'HomePage', 'DetailsPage'],
+          reason: 'View events should be tracked in memory');
 
       // No requests sent to server
       expect(network.sent.length, 0);
