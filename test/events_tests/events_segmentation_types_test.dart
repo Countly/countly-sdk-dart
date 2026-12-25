@@ -294,6 +294,49 @@ void main() {
       });
     });
 
+    group('Unsupported Values', () {
+      test('objects are removed from events and views, lists keep their other items', () async {
+        final logger = TestLogger();
+        final sdk = await _createInstance(logger: logger);
+        final segmentation = <String, dynamic>{
+          'text': 'a',
+          'list': [
+            'a',
+            2,
+            3.3,
+            true,
+            null,
+            double.nan,
+            {'b': 3},
+            ['c']
+          ],
+          'object': {'b': 3},
+          'objects': [
+            {'b': 3}
+          ],
+          'date': DateTime(2026),
+          'nothing': null,
+          'infinite': double.infinity,
+        };
+
+        await sdk.events.record(key: 'unsupported_test', segmentation: Map.of(segmentation));
+        await sdk.views.startAutoStoppedView('Home', segmentation: Map.of(segmentation));
+        await sdk.views.endActiveView();
+
+        final kept = {
+          'text': 'a',
+          'list': ['a', 2, 3.3, true]
+        };
+        final events = sdk.debugEventQueueSnapshot;
+        expect(events.first['segmentation'], kept);
+        final view = Map<String, dynamic>.from(events.last['segmentation'] as Map)
+          ..remove('name')
+          ..remove('visit');
+        expect(view, kept);
+        expect(logger.logs.where((line) => line.contains('unsupported type')), hasLength(12));
+      });
+    });
+
     group('List/Array Values', () {
       test('record event with string list segmentation', () async {
         final sdk = await _createInstance();

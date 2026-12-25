@@ -8,7 +8,8 @@ class EventsModule {
   /// The [key] must be non-empty and is the only required parameter.
   /// The [count] defaults to 1 if not provided.
   /// The [sum] and [dur] are optional double values.
-  /// The [segmentation] is an optional map of key-value pairs (String to primitive types).
+  /// The [segmentation] is an optional map of key-value pairs: strings, numbers, booleans or lists of them.
+  /// Other values are removed.
   Future<void> record(
       {required String key, int? count, double? sum, double? dur, Map<String, dynamic>? segmentation}) async {
     if (_i._guardDisposed('events.record')) return;
@@ -39,7 +40,7 @@ class EventsModule {
     final ts = DateTime.now();
     Map<String, dynamic> segOut = {};
     if (segmentation != null && segmentation.isNotEmpty) {
-      segOut.addAll(_i._sanitizeSegmentation(segmentation));
+      segOut.addAll(_i._sanitizeSegmentation(_i._supportedSegmentation(segmentation)));
     }
 
     final evt = <String, dynamic>{

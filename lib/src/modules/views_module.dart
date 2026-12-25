@@ -221,6 +221,6 @@ class ViewsModule {
       return <String, dynamic>{};
     }
 
-    return _inst._sanitizeSegmentation(filtered);
+    return _inst._sanitizeSegmentation(_inst._supportedSegmentation(filtered));
   }
 }
