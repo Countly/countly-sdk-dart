@@ -63,20 +63,21 @@ class BehaviorModule {
   }
 
   void _initDefaults() {
+    final config = _inst.config;
     _sbs.clear();
     _sbs.addAll({
       'tracking': SBSDefaults.tracking,
       'networking': SBSDefaults.networking,
-      'eqs': SBSDefaults.eqs,
-      'rqs': SBSDefaults.rqs,
-      'sui': SBSDefaults.sui,
+      'eqs': _inst._configuredValue('eventQueueSizeToSend', config.eventQueueSizeToSend, SBSDefaults.eqs),
+      'rqs': _inst._configuredValue('maxRequestQueueSize', config.maxRequestQueueSize, SBSDefaults.rqs),
+      'sui': _inst._configuredValue('updateSessionTimerDelay', config.updateSessionTimerDelay, SBSDefaults.sui),
       // 'st': SBSDefaults.st, // NOT SUPPORTED
       // 'crt': SBSDefaults.crt, // NOT SUPPORTED
       // 'lt': SBSDefaults.lt, // NOT SUPPORTED
       'vt': SBSDefaults.vt,
-      'lkl': _configuredKeyLengthLimit(),
-      'lvs': SBSDefaults.lvs,
-      'lsv': SBSDefaults.lsv,
+      'lkl': _inst._configuredValue('maxKeyLength', config.maxKeyLength, SBSDefaults.lkl),
+      'lvs': _inst._configuredValue('maxValueSize', config.maxValueSize, SBSDefaults.lvs),
+      'lsv': _inst._configuredValue('maxSegmentationValues', config.maxSegmentationValues, SBSDefaults.lsv),
       // 'lbc': SBSDefaults.lbc, // NOT SUPPORTED
       // 'ltlpt': SBSDefaults.ltlpt, // NOT SUPPORTED
       // 'ltl': SBSDefaults.ltl, // NOT SUPPORTED
@@ -103,18 +104,6 @@ class BehaviorModule {
       'esw': SBSDefaults.esw,
     });
     _inst.L.d('BehaviorModule: defaults initialized');
-  }
-
-  /// Key length limit from [CountlyConfig.maxKeyLength], or the default when it is not set or less than 1.
-  int _configuredKeyLengthLimit() {
-    final maxKeyLength = _inst.config.maxKeyLength;
-    if (maxKeyLength == null) return SBSDefaults.lkl;
-    if (maxKeyLength < 1) {
-      _inst.L.w("BehaviorModule: provided 'maxKeyLength' is less than '1', using the default:[${SBSDefaults.lkl}]");
-      return SBSDefaults.lkl;
-    }
-    _inst.L.i("BehaviorModule: provided 'maxKeyLength' override:[$maxKeyLength]");
-    return maxKeyLength;
   }
 
   /// Load persisted SBS object and apply any overrides.
