@@ -4,6 +4,8 @@
 
 * Added `multiply(key, value)` to the Users Module (sdk.users) to multiply a numeric custom user property by the given value
 * Added `maxKeyLength` to `CountlyConfig` to limit the length of all string keys (default 128 chars). A key length limit from SDK Behavior Settings takes precedence over it.
+* Added `maxValueSize`, `maxValueSizePicture` and `maxSegmentationValues` to `CountlyConfig` to change the other size limits. The defaults stay the same.
+* Added `eventQueueSizeToSend`, `maxRequestQueueSize`, `updateSessionTimerDelay` and `requestTimeoutDuration` to `CountlyConfig` to change the queue sizes, the send interval and the request timeout. The defaults stay the same.
 * Added `changeServerUrl(serverUrl)` to the SDK instance to change the server URL after init
 * Added `changeAppKey(appKey)` to the SDK instance to change the app key after init
 * Added `flushQueues()`, `replaceAllAppKeysInQueueWithCurrentAppKey()` and `removeDifferentAppKeysFromQueue()` to the SDK instance to manage the request queue
