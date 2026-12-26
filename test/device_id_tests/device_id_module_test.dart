@@ -171,6 +171,25 @@ void main() {
       expect(mergeReq['app_key'], 'app-key');
     });
 
+    test('every request has the type of the device ID, as the text the server compares', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(
+        storageMode: StorageMode.memory,
+        startWithUnknownConsent: false,
+        networkClient: network,
+      );
+      await sdk.processEventsAndRequests();
+      expect(network.sent, isNotEmpty);
+      expect(network.sent.map((request) => request['t']), everyElement('1'), reason: 'the SDK made the ID');
+
+      network.sent.clear();
+      await sdk.id.changeWithMerge('given-device');
+      await sdk.events.record(key: 'after_the_change');
+      await sdk.processEventsAndRequests();
+      expect(network.sent, isNotEmpty);
+      expect(network.sent.map((request) => request['t']), everyElement('0'), reason: 'the app gave the ID');
+    });
+
     test('changeWithoutMerge clears queues, resets consent, and switches ID', () async {
       final network = FakeNetworkClient('https://example.com');
       final sdk = await _createInstance(
@@ -243,7 +262,7 @@ void main() {
       for (final req in preChangeRequests) {
         expect(req['device_id'], 'initial-device', reason: 'Pre-change requests should use old device ID');
       }
-      expect(preEventKeys.length, 3, reason: 'There should be three pre-change events sent');
+      expect(preEventKeys.length, 5, reason: 'The event and the start and end of both views should be sent');
       expect(preEventKeys, contains('pre_event'), reason: 'Pre-change should include pre_event');
       expect(preEventKeys, contains('[CLY]_view'), reason: 'Pre-change should include view events');
       final viewNames = viewEvents.map((e) => e['segmentation']?['name'] as String?).toList();

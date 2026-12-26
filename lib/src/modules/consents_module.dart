@@ -27,7 +27,9 @@ class ConsentsModule {
       _inst.L.i('Consents already revoked, skipping.');
       return;
     }
+    final endOfView = _inst._viewsModule?._endIfActive();
     _inst._consentGranted = false;
+    await endOfView;
     _inst.L.i('Consents revoked');
     // Only record consent if not in unknown state (unknown state handles its own recording)
     final wasInUnknownState = _inst._isInUnknownConsentState;
