@@ -1,7 +1,7 @@
 // In each request scenario the SDK sends the requests api/requests/<scenario>.json records, with the values that change
 // from run to run masked. The scenarios make the calls the other Countly SDKs make in their own request tests, as far
-// as this SDK has them: it has no sessions and no crash reporting, so the session calls and the crash scenario are left
-// out. A deliberate change: run COUNTLY_UPDATE_REQUESTS=1 flutter test test/request_tests, which writes the records,
+// as this SDK has them: it has no sessions, no crash reporting and no timed events, so those calls and the scenarios about
+// them are left out. A deliberate change: run COUNTLY_UPDATE_REQUESTS=1 flutter test test/request_tests, which writes the records,
 // check the difference and add a line to CHANGELOG.md.
 import 'dart:convert';
 import 'dart:io';
@@ -96,7 +96,7 @@ Map<String, dynamic> recordedRequest(Map<String, dynamic> request) {
 /// Runs a scenario on a new SDK instance and compares the requests it sent with the record of the scenario, or writes
 /// the record when COUNTLY_UPDATE_REQUESTS is set.
 Future<void> checkRequests(String name, Future<void> Function(CountlyInstance sdk) scenario,
-    {bool giveConsent = true}) async {
+    {bool giveConsent = true, int? maxKeyLength, int? maxValueSize, int? maxSegmentationValues}) async {
   final client = RecordingClient('https://parity.example');
   final sdk = await Countly.init(
     CountlyConfig(
@@ -105,6 +105,9 @@ Future<void> checkRequests(String name, Future<void> Function(CountlyInstance sd
       deviceId: 'parity-device-001',
       storageMode: StorageMode.memory,
       giveConsent: giveConsent,
+      maxKeyLength: maxKeyLength,
+      maxValueSize: maxValueSize,
+      maxSegmentationValues: maxSegmentationValues,
       networkClientOverride: client,
     ),
     instanceKey: 'request-scenarios',
@@ -193,6 +196,77 @@ void main() {
       await sdk.processEventsAndRequests();
       await sdk.id.changeWithoutMerge('parity-device-003');
       await sdk.events.record(key: 'after_new_id');
+    });
+  });
+
+  test('user-change: a change without merge while a view runs and a user property is not sent yet', () async {
+    await checkRequests('user-change', (sdk) async {
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.processEventsAndRequests();
+      await sdk.users.setProperties({'color': 'red'});
+      await sdk.id.changeWithoutMerge('parity-device-002');
+      await sdk.consents.giveConsent();
+      await sdk.events.record(key: 'of_new_user');
+      await sdk.users.setProperties({'size': 1});
+    });
+  });
+
+  test('user-properties: several changes of each property, and values that cannot be sent', () async {
+    await checkRequests('user-properties', (sdk) async {
+      await sdk.users.setProperties({'plan': 'free'});
+      await sdk.users.setProperties({'plan': 'pro'});
+      await sdk.users.multiply('factor', 2);
+      await sdk.users.multiply('factor', 3);
+      await sdk.users.pushToArray('colors', ['red']);
+      await sdk.users.pushToArray('colors', ['blue']);
+      await sdk.users.addToSet('tags', ['new']);
+      await sdk.users.addToSet('tags', ['paid']);
+      await sdk.users.pullFromArray('sizes', ['small']);
+      await sdk.users.pullFromArray('sizes', ['large']);
+      await sdk.users.setProperties({'city': '', 'nothing': null, 'broken': double.nan});
+      await sdk.processEventsAndRequests();
+      await sdk.processEventsAndRequests();
+      await sdk.users.setProperties({'score': 1});
+      await sdk.users.multiply('score', 2);
+      await sdk.users.setProperties({'score': 5});
+    });
+  });
+
+  test('consent-removed: calls before the consent, and a view and a property that are open when it is removed',
+      () async {
+    await checkRequests('consent-removed', giveConsent: false, (sdk) async {
+      await sdk.users.setProperties({'early': 1});
+      await sdk.views.startAutoStoppedView('Early');
+      await sdk.processEventsAndRequests();
+      await sdk.consents.giveConsent();
+      await sdk.views.startAutoStoppedView('Home');
+      await sdk.processEventsAndRequests();
+      await sdk.users.setProperties({'late': 1});
+      await sdk.consents.revokeConsent();
+      await sdk.views.startAutoStoppedView('After');
+      await sdk.processEventsAndRequests();
+      await sdk.consents.giveConsent();
+      await sdk.events.record(key: 'after_all');
+    });
+  });
+
+  test('limits: events with special characters, too long or too much data, and values that cannot be sent', () async {
+    await checkRequests('limits', maxKeyLength: 10, maxValueSize: 20, maxSegmentationValues: 5, (sdk) async {
+      await sdk.events.record(key: 'special', segmentation: {
+        'quotes': 'a\'"b\\c',
+        'signs': 'a&b=c+d%20e',
+        'lines': 'a\nb',
+        'time': '2026-01-02T03:04Z',
+        'emoji': '\u{1F600}',
+      });
+      await sdk.events.record(
+          key: 'a_long_key_of_an_event', segmentation: {'a_long_name_of_a_value': 'a text of 20 letters and more'});
+      await sdk.events
+          .record(key: 'many', segmentation: {'s1': 1, 's2': 2, 's3': 3, 's4': 4, 's5': 5, 's6': 6, 's7': 7});
+      await sdk.events.record(key: 'partly', segmentation: {'good': 'yes', 'nothing': null, 'broken': double.nan});
+      await sdk.events.record(key: 'negative', count: -2, sum: -1.5, dur: -3);
+      await sdk.events.record(key: 'zero', count: 0);
+      await sdk.events.record(key: '');
     });
   });
 }

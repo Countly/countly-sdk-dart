@@ -12,5 +12,13 @@
   {"scenario": "consent", "rule": "consent-removed", "reason": "This SDK has no sessions, so its consent state has no entry for them."},
   {"scenario": "consent", "rule": "location-off", "reason": "This SDK has no sessions. It sends the empty location in a request of its own."},
   {"scenario": "crash", "rule": "*", "reason": "This SDK has no crash reporting."},
-  {"scenario": "device-id", "rule": "event-of-new-user", "reason": "The scenario requires consent, and the change of the user removes it."}
+  {"scenario": "device-id", "rule": "event-of-new-user", "reason": "The scenario requires consent, and the change of the user removes it."},
+  {"scenario": "second-session", "rule": "*", "reason": "This SDK has no sessions."},
+  {"scenario": "two-crashes", "rule": "*", "reason": "This SDK has no crash reporting."},
+  {"scenario": "consent-removed", "rule": "breadcrumbs-at-removal", "reason": "This SDK has no crash reporting."},
+  {"scenario": "user-properties", "rule": "increments", "reason": "This SDK has no method for it."},
+  {"scenario": "user-properties", "rule": "highest-and-lowest", "reason": "This SDK has no method for it."},
+  {"scenario": "user-properties", "rule": "first-value", "reason": "This SDK has no method for it."},
+  {"scenario": "all", "rule": "metric-names", "names": ["metrics._orientation"], "reason": "The server takes the orientation from its own event and ignores this name."},
+  {"scenario": "consent-removed", "rule": "properties-at-removal", "reason": "One consent covers all features. The end of the open view is recorded while it is still given, and the SDK sends waiting properties before an event."}
 ]
