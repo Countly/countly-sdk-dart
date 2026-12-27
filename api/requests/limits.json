@@ -170,10 +170,9 @@
           "timestamp": "<masked>"
         },
         {
-          "count": -2,
+          "count": 1,
           "cvid": "<masked>",
           "dow": "<masked>",
-          "dur": -3.0,
           "hour": "<masked>",
           "id": "<masked>",
           "key": "negative",
@@ -182,7 +181,7 @@
           "timestamp": "<masked>"
         },
         {
-          "count": 0,
+          "count": 1,
           "cvid": "<masked>",
           "dow": "<masked>",
           "hour": "<masked>",

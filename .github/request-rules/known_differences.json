@@ -20,7 +20,8 @@
   {"scenario": "user-properties", "rule": "highest-and-lowest", "reason": "This SDK has no method for it."},
   {"scenario": "user-properties", "rule": "first-value", "reason": "This SDK has no method for it."},
   {"scenario": "all", "rule": "metric-names", "names": ["metrics._orientation"], "reason": "The server takes the orientation from its own event and ignores this name."},
-  {"scenario": "consent-removed", "rule": "properties-at-removal", "reason": "One consent covers all features. The end of the open view is recorded while it is still given, and the SDK sends waiting properties before an event."},
+  {"scenario": "consent-removed", "rule": "session-at-removal", "reason": "This SDK has no sessions."},
+  {"scenario": "consent-removed", "rule": "session-after-removal", "reason": "This SDK has no sessions."},
   {"scenario": "user-change", "rule": "old-breadcrumbs", "reason": "This SDK has no crash reporting."},
   {"scenario": "user-change", "rule": "old-location", "reason": "This SDK has no location. It sends the empty location once at its start."}
 ]

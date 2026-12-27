@@ -20,6 +20,34 @@ class UserData {
 
   /// Builds the `$mul` modifier that multiplies a property by [value].
   static Map<String, dynamic> multiply(int value) => {'\$mul': value};
+
+  /// Combines a change of a custom property with the one that waits for its request. A new value replaces a waiting one,
+  /// values of the same list modifier are added to it, and multiplications multiply. Returns null when the two changes
+  /// have to be sent one after the other.
+  static Object? combine(Object? pending, Object? change) {
+    final modifier = _modifierOf(change);
+    if (pending == null || (modifier == null && _modifierOf(pending) == null)) return change;
+    if (modifier == null || modifier != _modifierOf(pending)) return null;
+
+    final before = (pending as Map)[modifier];
+    final now = (change as Map)[modifier];
+    if (before is List && now is List) {
+      return {
+        modifier: [...before, ...now]
+      };
+    }
+    if (modifier == '\$mul' && before is num && now is num) {
+      return {modifier: before * now};
+    }
+    return null;
+  }
+
+  /// The modifier of a change like `{'$push': [...]}`, or null for a plain value.
+  static String? _modifierOf(Object? change) {
+    if (change is! Map || change.length != 1) return null;
+    final key = change.keys.first;
+    return key is String && key.startsWith('\$') ? key : null;
+  }
 }
 
 class UsersModule {
@@ -39,7 +67,7 @@ class UsersModule {
       _inst.L.d('Tracking disabled (SBS), skipping setting user properties');
       return;
     }
-    _inst._ingestUserProperties(props);
+    await _inst._ingestUserProperties(props);
     _inst.L.d(
         'User properties merged. Named=${_inst._userPropertiesNamedCache.keys.length} Custom=${_inst._customUserPropertiesCache.keys.length}');
     await _inst._bundleEventQueue();
