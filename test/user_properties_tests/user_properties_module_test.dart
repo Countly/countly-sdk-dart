@@ -303,8 +303,11 @@ void main() {
     test('null, NaN, infinity and objects are ignored, and everything else is still sent', () async {
       final network = FakeNetworkClient('https://example.com');
       final sdk = await _createInstance(networkClient: network);
+      final itself = <String, dynamic>{};
+      itself['itself'] = itself;
 
       await sdk.users.setProperties({
+        'cycle': itself,
         'nothing': null,
         'nan': double.nan,
         'infinite': double.infinity,

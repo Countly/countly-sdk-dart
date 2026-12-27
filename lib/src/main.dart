@@ -683,9 +683,9 @@ class CountlyInstance {
     await _addToRequestQueue(request);
   }
 
-  /// Sends user properties to correct cache (named/custom) based on keys
-  /// Adds properties to the ones that wait for their request. A change that cannot be combined with the one that waits for
-  /// the same property is queued behind it: what waits goes into a request first.
+  /// Adds user properties to the cache of the named or of the custom ones, where they wait for their request. A change that
+  /// cannot be combined with the one that waits for the same property is queued behind it: what waits goes into a request
+  /// first.
   Future<void> _ingestUserProperties(Map<String, dynamic> props) async {
     const named = {
       NamedUserProperty.name,
@@ -745,11 +745,13 @@ class CountlyInstance {
   }
 
   /// Keeps what JSON can carry. A value that it cannot carry as a whole loses NaN, infinity and objects without a JSON
-  /// form, also inside lists and maps. Returns null for null, and when nothing is left.
+  /// form, also inside lists and maps. Returns null for null, for a value that contains itself, and when nothing is left.
   Object? _encodable(Object? value) {
     try {
       jsonEncode(value);
       return value;
+    } on JsonCyclicError {
+      return null;
     } on JsonUnsupportedObjectError {
       if (value is List) {
         final kept = value.map(_encodable).where((item) => item != null).toList();
