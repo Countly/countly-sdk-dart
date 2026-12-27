@@ -12,6 +12,7 @@ on:  # zizmor: ignore[dangerous-triggers] the job reads the pull request's artif
       - "PR Tests and Coverage"
       - "Public API changelog"
       - "Public API changes"
+      - "Request rules"
     types: [completed]
 
 permissions: {}

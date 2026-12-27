@@ -1,0 +1,16 @@
+[
+  {"scenario": "parity", "rule": "session-begin", "reason": "This SDK has no sessions."},
+  {"scenario": "parity", "rule": "session-update", "reason": "This SDK has no sessions."},
+  {"scenario": "parity", "rule": "session-end", "reason": "This SDK has no sessions."},
+  {"scenario": "parity", "rule": "events-before-session-end", "reason": "This SDK has no sessions."},
+  {"scenario": "views", "rule": "first-view", "reason": "This SDK has no sessions."},
+  {"scenario": "views", "rule": "views-before-session-end", "reason": "This SDK has no sessions."},
+  {"scenario": "device-id", "rule": "old-session-ends", "reason": "This SDK has no sessions."},
+  {"scenario": "device-id", "rule": "new-session-begins", "reason": "This SDK has no sessions."},
+  {"scenario": "consent", "rule": "consent-after-init", "reason": "This SDK has no sessions, so its consent state has no entry for them."},
+  {"scenario": "consent", "rule": "consent-given", "reason": "This SDK has no sessions, so its consent state has no entry for them."},
+  {"scenario": "consent", "rule": "consent-removed", "reason": "This SDK has no sessions, so its consent state has no entry for them."},
+  {"scenario": "consent", "rule": "location-off", "reason": "This SDK has no sessions. It sends the empty location in a request of its own."},
+  {"scenario": "crash", "rule": "*", "reason": "This SDK has no crash reporting."},
+  {"scenario": "device-id", "rule": "event-of-new-user", "reason": "The scenario requires consent, and the change of the user removes it."}
+]
