@@ -83,6 +83,38 @@ class CountlyConfig {
   /// ('lkl') takes precedence over this value. (default: 128 chars)
   final int? maxKeyLength;
 
+  /// Maximum length of string values: segmentation values and user properties, except the picture. Longer values are
+  /// truncated. Values below 1 are ignored. A value size limit from SDK Behavior Settings ('lvs') takes precedence over
+  /// this value. (default: 256 chars)
+  final int? maxValueSize;
+
+  /// Maximum length of the user property 'picture', which is a URL. A longer one is truncated. Values below 1 are
+  /// ignored. (default: 4096 chars)
+  final int? maxValueSizePicture;
+
+  /// Maximum number of segmentation entries of an event or view. Entries over the limit are dropped. Values below 1 are
+  /// ignored. A segmentation limit from SDK Behavior Settings ('lsv') takes precedence over this value. (default: 100)
+  final int? maxSegmentationValues;
+
+  /// Number of events that go into one request. When this many events wait, the next one moves them to the request
+  /// queue. Values below 1 are ignored. An event queue size from SDK Behavior Settings ('eqs') takes precedence over
+  /// this value. (default: 100)
+  final int? eventQueueSizeToSend;
+
+  /// Maximum number of requests that wait to be sent. When the queue is full, the oldest request is removed. Values
+  /// below 1 are ignored. A request queue size from SDK Behavior Settings ('rqs') takes precedence over this value.
+  /// (default: 1000)
+  final int? maxRequestQueueSize;
+
+  /// Interval of the update timer in seconds. On every tick, the recorded events, user properties and requests are sent.
+  /// Values below 1 are ignored. An interval from SDK Behavior Settings ('sui') takes precedence over this value.
+  /// (default: 60)
+  final int? updateSessionTimerDelay;
+
+  /// Time in seconds that a request waits for the server. After it, the request counts as failed and is sent again later.
+  /// Values below 1 are ignored. (default: 60)
+  final int? requestTimeoutDuration;
+
   /// SBS data to be used in first init.
   final Map<String, dynamic> sbs;
 
@@ -126,6 +158,13 @@ class CountlyConfig {
     required this.customRequestHeaders,
     required this.deviceMetricOverrides,
     required this.maxKeyLength,
+    required this.maxValueSize,
+    required this.maxValueSizePicture,
+    required this.maxSegmentationValues,
+    required this.eventQueueSizeToSend,
+    required this.maxRequestQueueSize,
+    required this.updateSessionTimerDelay,
+    required this.requestTimeoutDuration,
     required this.sbs,
     required this.disableOldDataMigration,
     required this.enableRequestCompression,
@@ -151,6 +190,13 @@ class CountlyConfig {
     bool giveConsent = false,
     Map<String, String>? customRequestHeaders,
     int? maxKeyLength,
+    int? maxValueSize,
+    int? maxValueSizePicture,
+    int? maxSegmentationValues,
+    int? eventQueueSizeToSend,
+    int? maxRequestQueueSize,
+    int? updateSessionTimerDelay,
+    int? requestTimeoutDuration,
     Map<String, dynamic> sbs = const {},
     bool disableOldDataMigration = false,
     bool enableRequestCompression = false,
@@ -206,6 +252,13 @@ class CountlyConfig {
         customRequestHeaders: customRequestHeaders == null ? null : Map.unmodifiable(Map.of(customRequestHeaders)),
         deviceMetricOverrides: deviceMetricOverrides == null ? null : Map.unmodifiable(Map.of(deviceMetricOverrides)),
         maxKeyLength: maxKeyLength,
+        maxValueSize: maxValueSize,
+        maxValueSizePicture: maxValueSizePicture,
+        maxSegmentationValues: maxSegmentationValues,
+        eventQueueSizeToSend: eventQueueSizeToSend,
+        maxRequestQueueSize: maxRequestQueueSize,
+        updateSessionTimerDelay: updateSessionTimerDelay,
+        requestTimeoutDuration: requestTimeoutDuration,
         sbs: Map.of(sbs),
         disableOldDataMigration: disableOldDataMigration,
         enableRequestCompression: enableRequestCompression,
@@ -231,6 +284,13 @@ class CountlyConfig {
     bool? giveConsent,
     Map<String, String>? customRequestHeaders,
     int? maxKeyLength,
+    int? maxValueSize,
+    int? maxValueSizePicture,
+    int? maxSegmentationValues,
+    int? eventQueueSizeToSend,
+    int? maxRequestQueueSize,
+    int? updateSessionTimerDelay,
+    int? requestTimeoutDuration,
     Map<String, dynamic>? sbs,
     bool? disableOldDataMigration,
     bool? enableRequestCompression,
@@ -255,6 +315,13 @@ class CountlyConfig {
       giveConsent: giveConsent ?? this.giveConsent,
       customRequestHeaders: customRequestHeaders ?? this.customRequestHeaders,
       maxKeyLength: maxKeyLength ?? this.maxKeyLength,
+      maxValueSize: maxValueSize ?? this.maxValueSize,
+      maxValueSizePicture: maxValueSizePicture ?? this.maxValueSizePicture,
+      maxSegmentationValues: maxSegmentationValues ?? this.maxSegmentationValues,
+      eventQueueSizeToSend: eventQueueSizeToSend ?? this.eventQueueSizeToSend,
+      maxRequestQueueSize: maxRequestQueueSize ?? this.maxRequestQueueSize,
+      updateSessionTimerDelay: updateSessionTimerDelay ?? this.updateSessionTimerDelay,
+      requestTimeoutDuration: requestTimeoutDuration ?? this.requestTimeoutDuration,
       sbs: sbs ?? this.sbs,
       disableOldDataMigration: disableOldDataMigration ?? this.disableOldDataMigration,
       enableRequestCompression: enableRequestCompression ?? this.enableRequestCompression,

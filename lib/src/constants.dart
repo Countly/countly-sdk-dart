@@ -27,6 +27,7 @@ class SdkInternal {
   static const sdkName = 'countly-sdk-dart-core';
   static const appVersion = '1.0.0';
   static const requestTimeoutSeconds = 60;
+  static const pictureSizeLimit = 4096; // Length limit of the user property 'picture' (chars)
 }
 
 /// Request compression: bodies between [minBytes] and [maxBytes] are sent gzip-compressed, with [urlMarker] as the

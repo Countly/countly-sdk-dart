@@ -833,6 +833,69 @@
                 "isExperimental": false,
                 "isNamed": true,
                 "isRequired": false,
+                "name": "maxValueSize",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxValueSizePicture",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxSegmentationValues",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "eventQueueSizeToSend",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxRequestQueueSize",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "updateSessionTimerDelay",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "requestTimeoutDuration",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
                 "name": "sbs",
                 "relativePath": "lib/src/config.dart",
                 "typeName": "Map<String, dynamic>?"
@@ -1044,6 +1107,69 @@
                 "isExperimental": false,
                 "isNamed": true,
                 "isRequired": false,
+                "name": "maxValueSize",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxValueSizePicture",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxSegmentationValues",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "eventQueueSizeToSend",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "maxRequestQueueSize",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "updateSessionTimerDelay",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "requestTimeoutDuration",
+                "relativePath": "lib/src/config.dart",
+                "typeName": "int?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
                 "name": "sbs",
                 "relativePath": "lib/src/config.dart",
                 "typeName": "Map<String, dynamic>"
@@ -1205,6 +1331,17 @@
             "isReadable": true,
             "isStatic": false,
             "isWriteable": false,
+            "name": "eventQueueSizeToSend",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
             "name": "giveConsent",
             "relativePath": "lib/src/config.dart",
             "typeName": "bool"
@@ -1249,6 +1386,50 @@
             "isReadable": true,
             "isStatic": false,
             "isWriteable": false,
+            "name": "maxRequestQueueSize",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "maxSegmentationValues",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "maxValueSize",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "maxValueSizePicture",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
             "name": "networkClientOverride",
             "relativePath": "lib/src/config.dart",
             "typeName": "NetworkClient?"
@@ -1263,6 +1444,17 @@
             "name": "platformEnvironment",
             "relativePath": "lib/src/config.dart",
             "typeName": "CountlyPlatformEnvironment"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "requestTimeoutDuration",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
           },
           {
             "entryPoints": [],
@@ -1340,6 +1532,17 @@
             "name": "storageMode",
             "relativePath": "lib/src/config.dart",
             "typeName": "StorageMode?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "updateSessionTimerDelay",
+            "relativePath": "lib/src/config.dart",
+            "typeName": "int?"
           },
           {
             "entryPoints": [],

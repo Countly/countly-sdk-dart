@@ -83,6 +83,7 @@ class CountlyInstance {
   void Function()? _disposeLifecycleListener;
   bool _isInUnknownConsentState = false;
   late final CountlyPlatformEnvironment _platformEnvironment;
+  late final int _pictureSizeLimit;
 
   CountlyInstance._(this._config, this.instanceKey);
 
@@ -112,9 +113,12 @@ class CountlyInstance {
     );
 
     _storage = StorageFacade(config, instanceKey, L: L);
+    final requestTimeout =
+        _configuredValue('requestTimeoutDuration', config.requestTimeoutDuration, SdkInternal.requestTimeoutSeconds);
     // ignore: invalid_use_of_visible_for_testing_member
     _network = config.networkClientOverride ??
-        NetworkClient(config.serverUrl, L: L, customHeaders: config.customRequestHeaders);
+        NetworkClient(config.serverUrl,
+            L: L, requestTimeout: requestTimeout, customHeaders: config.customRequestHeaders);
     _network.requestCompressionEnabled = config.enableRequestCompression;
     // Default instance only migration
     _migration = MigrationService(
@@ -125,6 +129,8 @@ class CountlyInstance {
       nativeBridge: _platformEnvironment.legacyMigrationAdapter,
     );
 
+    _pictureSizeLimit =
+        _configuredValue('maxValueSizePicture', config.maxValueSizePicture, SdkInternal.pictureSizeLimit);
     _sbs = BehaviorModule(this);
     await _sbs!.init();
 
@@ -207,6 +213,18 @@ class CountlyInstance {
       _attemptHealthCheck();
     }
     L.v('SDK init time: ${DateTime.now().difference(_sdkStartTime).inMilliseconds} ms');
+  }
+
+  /// Returns the [value] given for a config option, or the [fallback] when it is not given. A value below 1 is ignored
+  /// with a warning.
+  int _configuredValue(String option, int? value, int fallback) {
+    if (value == null) return fallback;
+    if (value < 1) {
+      L.w("config: provided '$option' is less than '1', using the default:[$fallback]");
+      return fallback;
+    }
+    L.i("config: provided '$option' override:[$value]");
+    return value;
   }
 
   /// Checks storage for data from previous runs and loads into memory.
@@ -693,7 +711,7 @@ class CountlyInstance {
       var k = key;
       dynamic v = value;
       if (v is String) {
-        final limit = k == NamedUserProperty.picture ? 4096 : _sbs!.valueSizeLimit;
+        final limit = k == NamedUserProperty.picture ? _pictureSizeLimit : _sbs!.valueSizeLimit;
         if (v.length > limit) {
           L.w('User property value for key [$k] too long truncating');
           v = v.substring(0, limit);
