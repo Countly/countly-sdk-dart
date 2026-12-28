@@ -27,6 +27,9 @@ class ConsentsModule {
       _inst.L.i('Consents already revoked, skipping.');
       return;
     }
+    // before the view ends, as its end would send the properties that wait
+    _inst._userPropertiesNamedCache.clear();
+    _inst._customUserPropertiesCache.clear();
     final endOfView = _inst._viewsModule?._endIfActive();
     _inst._consentGranted = false;
     await endOfView;

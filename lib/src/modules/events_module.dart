@@ -35,6 +35,19 @@ class EventsModule {
       }
     }
 
+    if (count != null && count < 1) {
+      _i.L.w('Event ["$key"]: the count [$count] is below 1, 1 is used');
+      count = 1;
+    }
+    if (sum != null && !sum.isFinite) {
+      _i.L.w('Event ["$key"]: the sum [$sum] is not a finite number, it is ignored');
+      sum = null;
+    }
+    if (dur != null && (dur < 0 || !dur.isFinite)) {
+      _i.L.w('Event ["$key"]: the duration [$dur] is negative or not a finite number, it is ignored');
+      dur = null;
+    }
+
     segmentation = _i.removeGraylistedSegmentation(segmentation, key); // both whitelist and blacklist
     key = _i._truncateKeyIfNeeded(key);
     final ts = _i._nextEventTime();

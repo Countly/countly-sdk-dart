@@ -69,6 +69,10 @@ Future<CountlyInstance> _createInstance({
   return inst;
 }
 
+/// The custom properties of every user details request, in the order they were sent.
+List<dynamic> _customOf(FakeNetworkClient network) =>
+    network.sent.where((r) => r.containsKey('user_details')).map((r) => r['user_details']['custom']).toList();
+
 void main() {
   group('User Properties - Named Properties', () {
     test('setProperties with named property "name"', () async {
@@ -236,7 +240,7 @@ void main() {
       expect(custom['points']['\$mul'], 3);
     });
 
-    test('multiply on the same key keeps the last multiplier', () async {
+    test('multiply on the same key multiplies the multipliers', () async {
       final network = FakeNetworkClient('https://example.com');
       final sdk = await _createInstance(networkClient: network);
 
@@ -246,8 +250,83 @@ void main() {
 
       final userReq = network.sent.firstWhere((r) => r.containsKey('user_details'));
       expect(userReq['user_details']['custom'], {
-        'points': {'\$mul': 5}
+        'points': {'\$mul': 10}
       });
+    });
+  });
+
+  group('User Properties - Combined Changes', () {
+    test('values of the same list modifier are collected in the order of the calls', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(networkClient: network);
+
+      await sdk.users.pushToArray('colors', ['red']);
+      await sdk.users.pushToArray('colors', ['blue', 'green']);
+      await sdk.processEventsAndRequests();
+
+      expect(_customOf(network), [
+        {
+          'colors': {
+            '\$push': ['red', 'blue', 'green']
+          }
+        }
+      ]);
+    });
+
+    test('different changes of a property are sent one after the other, also when they are not awaited', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(networkClient: network);
+
+      // ignore: discarded_futures
+      sdk.users.setProperties({'score': 1, 'tier': 'gold'});
+      // ignore: discarded_futures
+      sdk.users.multiply('score', 2);
+      // ignore: discarded_futures
+      sdk.users.pushToArray('tags', ['new']);
+      await sdk.users.setProperties({'score': 5});
+      await sdk.processEventsAndRequests();
+
+      expect(_customOf(network), [
+        {'score': 1, 'tier': 'gold'},
+        {
+          'score': {'\$mul': 2},
+          'tags': {
+            '\$push': ['new']
+          }
+        },
+        {'score': 5}
+      ]);
+    });
+  });
+
+  group('User Properties - Values That Cannot Be Sent', () {
+    test('null, NaN, infinity and objects are ignored, and everything else is still sent', () async {
+      final network = FakeNetworkClient('https://example.com');
+      final sdk = await _createInstance(networkClient: network);
+      final itself = <String, dynamic>{};
+      itself['itself'] = itself;
+
+      await sdk.users.setProperties({
+        'cycle': itself,
+        'nothing': null,
+        'nan': double.nan,
+        'infinite': double.infinity,
+        'object': Object(),
+        'list': [1, double.nan, 'two'],
+        'name': null,
+        'good': 'yes',
+      });
+      await sdk.events.record(key: 'after', sum: double.nan, dur: double.infinity);
+      await sdk.processEventsAndRequests();
+
+      expect(_customOf(network), [
+        {
+          'list': [1, 'two'],
+          'good': 'yes'
+        }
+      ]);
+      expect(network.sent.where((r) => r.containsKey('user_details')).single['user_details'].containsKey('name'), false);
+      expect(network.sent.where((r) => r.containsKey('events')).length, 1);
     });
   });
 

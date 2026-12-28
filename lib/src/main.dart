@@ -170,7 +170,7 @@ class CountlyInstance {
 
     // Initial user properties if any and consent given.
     if (config.userProperties != null && config.userProperties!.isNotEmpty && _consentGranted) {
-      _ingestUserProperties(config.userProperties!);
+      await _ingestUserProperties(config.userProperties!);
       await _enqueueUserPropertiesCache();
     }
 
@@ -676,14 +676,17 @@ class CountlyInstance {
       L.v('Skipping enqueueing user properties: prepared request is null');
       return;
     }
-    await _addToRequestQueue(request);
-    L.d('Enqueued user properties request: named=${_userPropertiesNamedCache.keys.length} custom=${_customUserPropertiesCache.keys.length}');
+    L.d('Enqueuing user properties request: named=${_userPropertiesNamedCache.keys.length} custom=${_customUserPropertiesCache.keys.length}');
+    // before the wait, as properties set meanwhile are not in this request
     _userPropertiesNamedCache.clear();
     _customUserPropertiesCache.clear();
+    await _addToRequestQueue(request);
   }
 
-  /// Sends user properties to correct cache (named/custom) based on keys
-  void _ingestUserProperties(Map<String, dynamic> props) {
+  /// Adds user properties to the cache of the named or of the custom ones, where they wait for their request. A change that
+  /// cannot be combined with the one that waits for the same property is queued behind it: what waits goes into a request
+  /// first.
+  Future<void> _ingestUserProperties(Map<String, dynamic> props) async {
     const named = {
       NamedUserProperty.name,
       NamedUserProperty.username,
@@ -698,7 +701,14 @@ class CountlyInstance {
       L.v('User properties payload is empty, skipping ingest');
       return;
     }
-    props.forEach((key, value) {
+    // not waited for one by one, so that the changes of calls that are not awaited keep their order
+    final requests = <Future<void>>[];
+    props.forEach((key, given) {
+      final value = _encodable(given);
+      if (value == null) {
+        L.w('User property [$key] dropped: it is null or has no value that can be sent');
+        return;
+      }
       if (_sbs!.userPropertiesWhitelist.isNotEmpty) {
         if (!_sbs!.userPropertiesWhitelist.contains(key)) {
           L.w('User property [$key] dropped: not in whitelist');
@@ -723,9 +733,40 @@ class CountlyInstance {
         _userPropertiesNamedCache[k] = v;
       } else {
         k = _truncateKeyIfNeeded(k);
-        _customUserPropertiesCache[k] = v;
+        final pending = _customUserPropertiesCache[k];
+        final combined = UserData.combine(pending, v);
+        if (combined == null) {
+          requests.add(_enqueueUserPropertiesCache());
+        }
+        _customUserPropertiesCache[k] = combined ?? v;
       }
     });
+    await Future.wait(requests);
+  }
+
+  /// Keeps what JSON can carry. A value that it cannot carry as a whole loses NaN, infinity and objects without a JSON
+  /// form, also inside lists and maps. Returns null for null, for a value that contains itself, and when nothing is left.
+  Object? _encodable(Object? value) {
+    try {
+      jsonEncode(value);
+      return value;
+    } on JsonCyclicError {
+      return null;
+    } on JsonUnsupportedObjectError {
+      if (value is List) {
+        final kept = value.map(_encodable).where((item) => item != null).toList();
+        return kept.isEmpty ? null : kept;
+      }
+      if (value is Map) {
+        final kept = <String, dynamic>{};
+        value.forEach((key, item) {
+          final encodable = _encodable(item);
+          if (encodable != null) kept['$key'] = encodable;
+        });
+        return kept.isEmpty ? null : kept;
+      }
+      return null;
+    }
   }
 
   /// HC request

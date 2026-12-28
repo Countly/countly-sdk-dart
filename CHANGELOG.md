@@ -1,6 +1,7 @@
 ## XX.XX.XX
 
 * ! Minor breaking change ! Objects in the segmentation of events and views are now removed with a warning, as the dashboard cannot show them. Use strings, numbers, booleans or lists of them.
+* ! Minor breaking change ! A user property with the value `null` is now ignored with a warning, before it was deleted on the server. Use an empty string to delete a property.
 
 * Added `multiply(key, value)` to the Users Module (sdk.users) to multiply a numeric custom user property by the given value
 * Added `maxKeyLength` to `CountlyConfig` to limit the length of all string keys (default 128 chars). A key length limit from SDK Behavior Settings takes precedence over it.
@@ -16,6 +17,11 @@
 * Mitigated an issue where users whose device ID the app provides were not counted as identified on the dashboard
 * Mitigated an issue where a view that was open when consent was revoked was later reported with the time after it
 * Mitigated an issue where events recorded in the same millisecond could be counted as one event by the server
+* Mitigated an issue where a user property that cannot be sent, such as `NaN`, made every later call throw an exception and stopped all sending until the next start
+* Mitigated an issue where `NaN` or infinity as the sum or duration of an event threw an exception into the app
+* Mitigated an issue where an event with a count below 1 or a negative duration was sent with these values. A count of 1 and no duration are used now.
+* Mitigated an issue where only the last of several changes of a user property was sent. `pushToArray`, `addToSet` and `pullFromArray` now collect their values, `multiply` calls multiply, and different changes are sent one after the other.
+* Mitigated an issue where user properties that were not sent yet were sent when the consent was revoked
 
 ## 26.1.0
 
